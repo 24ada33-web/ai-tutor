@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduVerse AI - Student Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.2">
+    <!-- Include Mermaid diagram support via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({ startOnLoad: false, theme: 'dark' });</script>
+</head>
+<body>
+    <!-- Floating background decorative shapes -->
+    <div class="glowing-orb orb-1"></div>
+    <div class="glowing-orb orb-2"></div>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🎓</span>
+                    <h2>EduVerse <span class="accent-text">AI</span></h2>
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="sidebar-nav">
+                    <div id="nav-student-dashboard" class="nav-item active" onclick="switchStudentPanel('dashboard')">
+                        <span>📊</span> Overview Dashboard
+                    </div>
+                    <div id="nav-student-library" class="nav-item" onclick="switchStudentPanel('library')">
+                        <span>📚</span> Study Library
+                    </div>
+                    <div id="nav-student-tutor" class="nav-item" onclick="switchStudentPanel('tutor')">
+                        <span>💬</span> AI Tutor Lounge
+                    </div>
+                </div>
+                
+                <!-- Quick Roster switch if Teacher -->
+                <div id="teacher-nav-shortcut" class="sidebar-nav hidden" style="margin-top: 30px;">
+                    <div class="sidebar-section-title">Staff Controls</div>
+                    <div class="nav-item" onclick="window.location.href='teacher.html'">
+                        <span>👩‍🏫</span> Back to Teacher Panel
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <span>🧑‍🎓</span>
+                    <span id="student-username-label">Student</span>
+                </div>
+                <div class="logout-btn" onclick="handleLogout()" title="Sign Out">🚪</div>
+            </div>
+        </aside>
+        
+        <!-- Main Workspace -->
+        <main class="main-workspace">
+            <header class="workspace-header">
+                <h1 id="workspace-title">Overview Dashboard</h1>
+                <div class="toggles-group" style="align-items: center; display: flex; gap: 15px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 0.75rem; color: var(--text-secondary);">AI Model:</span>
+                        <select id="header-model-select" onchange="handleModelChange(event)" style="background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; max-width: 150px; cursor: pointer;">
+                            <option value="">Detecting...</option>
+                        </select>
+                    </div>
+                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">🌗</button>
+                    <span class="status-pill online">Student Lounge</span>
+                </div>
+            </header>
+            
+            <!-- PANEL 1: Overview Dashboard -->
+            <div id="panel-student-dashboard" class="teacher-grid">
+                <!-- Summary Metrics Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">📚</div>
+                        <div class="stat-info">
+                            <h3 id="stat-student-materials">0</h3>
+                            <p>Study Materials</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-info">
+                            <h3 id="stat-student-quizzes">0</h3>
+                            <p>Quizzes Taken</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">🎯</div>
+                        <div class="stat-info">
+                            <h3 id="stat-student-score">0%</h3>
+                            <p>Average Score</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">💬</div>
+                        <div class="stat-info">
+                            <h3 id="stat-student-sessions">0</h3>
+                            <p>Tutoring Chats</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick File Upload (Student uploader) -->
+                <div class="upload-card glass-card">
+                    <h3>Import Study Notes</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.82rem; margin-bottom: 15px;">
+                        Upload your own textbook chapters or lecture notes to study.
+                    </p>
+                    <div class="drop-zone" id="student-drop-zone">
+                        <div class="drop-zone-icon">📤</div>
+                        <p>Drag & Drop or Click to Upload</p>
+                        <p style="font-size: 0.72rem; opacity: 0.7;">Supports PDF, DOCX, TXT, MD</p>
+                        <input type="file" id="student-file-input" style="display: none;" accept=".pdf,.docx,.txt,.md" onchange="handleStudentUpload(event)">
+                    </div>
+                    <div id="student-upload-status" class="auth-message success hidden" style="margin-top: 15px; margin-bottom: 0; text-align: center;"></div>
+                </div>
+
+                <!-- System Latency Checker -->
+                <div class="sys-monitor-card glass-card">
+                    <h3>Tutor Engine Health</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.82rem; margin-bottom: 15px;">
+                        Real-time diagnostics of your local machine's processing speeds.
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="glass-card" style="padding: 15px; background: rgba(0,0,0,0.15); font-size: 0.85rem;">
+                            <div style="color: var(--text-secondary); margin-bottom: 4px;">Tutor Connection</div>
+                            <strong id="student-ollama-status">Checking...</strong>
+                        </div>
+                        <div class="glass-card" style="padding: 15px; background: rgba(0,0,0,0.15); font-size: 0.85rem;">
+                            <div style="color: var(--text-secondary); margin-bottom: 4px;">Host CPU Load</div>
+                            <strong id="student-cpu-status">0%</strong>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 15px;">
+                        <div class="glass-card" style="padding: 15px; background: rgba(0,0,0,0.15); font-size: 0.85rem; grid-column: span 2;">
+                            <div style="color: var(--text-secondary); margin-bottom: 4px;">Active AI Model</div>
+                            <strong id="student-model-status">Connecting...</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Attempts Table -->
+                <div class="teacher-table-card glass-card">
+                    <div class="card-header-bar">
+                        <h3>Your Quiz Performance Reports</h3>
+                    </div>
+                    <div class="data-table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Quiz Title</th>
+                                    <th>Material Source</th>
+                                    <th>Score Details</th>
+                                    <th>Percentage</th>
+                                    <th>Taken At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-attempts-tbody">
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: var(--text-secondary);">No quizzes taken yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- PANEL 2: Study Library -->
+            <div id="panel-student-library" class="student-grid hidden">
+                <!-- Course Materials list -->
+                <div class="chat-container" style="padding: 25px; overflow-y: auto;">
+                    <div class="card-header-bar">
+                        <h3>Study Materials Library</h3>
+                        <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="document.getElementById('student-file-input').click()">
+                            ➕ Upload Document
+                        </button>
+                    </div>
+                    <br>
+                    <div class="materials-list-details" id="student-materials-grid">
+                        <!-- Grid populated by JS -->
+                    </div>
+                </div>
+                
+                <!-- Visual Graph and active details -->
+                <div class="visuals-panel">
+                    <div class="glass-card graph-card">
+                        <div class="graph-header">
+                            <div>
+                                <h3 style="font-size: 0.95rem;">Subject Knowledge Graph</h3>
+                                <p style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px;">Click nodes to study concept relations</p>
+                            </div>
+                            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.72rem;" onclick="resetGraphView()">Reset</button>
+                        </div>
+                        <div class="graph-canvas-container">
+                            <canvas id="graph-canvas"></canvas>
+                            <div id="tooltip" class="node-tooltip"></div>
+                        </div>
+                    </div>
+
+                    <!-- Quizzes list card -->
+                    <div class="glass-card" style="padding: 20px;" id="quiz-launcher-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h3 style="font-size: 0.95rem; margin: 0;">Self-Study Quizzes</h3>
+                            <button class="btn btn-primary hidden" id="student-generate-quiz-btn" style="padding: 4px 8px; font-size: 0.72rem;" onclick="triggerStudentQuizGeneration()">⚡ Make Quiz</button>
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px; margin-bottom: 15px;">
+                            Test your knowledge with multiple-choice questions generated from the textbooks.
+                        </p>
+                        <div id="quiz-list-inner" style="display: flex; flex-direction: column; gap: 8px;">
+                            <div style="font-size: 0.82rem; color: var(--text-secondary); text-align: center; padding: 15px;">
+                                Select a document in the library to view quizzes.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: AI Tutor Lounge -->
+            <div id="panel-student-tutor" class="student-grid hidden">
+                <!-- Active Chat Box -->
+                <div class="chat-container">
+                    <!-- Chat Header -->
+                    <div class="chat-box-header" style="border-bottom: 1px solid var(--border-color); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h2 id="active-session-title" style="font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin: 0;">Select or Create a Chat Session</h2>
+                            <p id="active-session-mode" style="font-size: 0.75rem; color: var(--text-secondary); margin: 3px 0 0 0;">Pedagogical Mode: Direct Explanation</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">Focus Material:</span>
+                            <select id="chat-material-select" onchange="handleLoungeMaterialChange(event)" style="background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; max-width: 200px;">
+                                <option value="">No Active Document (Global Search)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages" id="chat-messages-container">
+                        <div class="system-status">
+                            <span class="status-indicator"></span>
+                            <span>Tutoring Lounge loaded. Select an active session from history or create a new one!</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Controls area -->
+                    <div class="chat-input-area">
+                        <div class="chat-controls">
+                            <div class="toggles-group">
+                                <span class="mode-badge active" id="badge-direct" onclick="setPedagogicalMode('Direct Explanation')">Direct Explanation</span>
+                                <span class="mode-badge" id="badge-socratic" onclick="setPedagogicalMode('Socratic Mode')">Socratic Mode</span>
+                                <span class="mode-badge" id="badge-practice" onclick="setPedagogicalMode('Practice Mode')">Practice Mode</span>
+                            </div>
+                            
+                            <div style="display: flex; gap: 15px; align-items: center; font-size: 0.8rem;">
+                                <button class="btn btn-secondary" id="summarize-doc-btn" style="padding: 3px 8px; font-size: 0.72rem; display: none;" onclick="summarizeActiveDocument()">📖 Summarize Notes</button>
+                                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);">
+                                    <input type="checkbox" id="tts-voice-toggle" checked> Voice Output
+                                </label>
+                                <select id="tts-voice-speed" style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; padding: 2px 5px; border-radius: 4px;">
+                                    <option value="0.9">0.9x Speed</option>
+                                    <option value="1.0" selected>1.0x Speed</option>
+                                    <option value="1.15">1.15x Speed</option>
+                                    <option value="1.3">1.3x Speed</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="chat-box-wrapper">
+                            <input type="text" id="chat-text-input" class="chat-input" placeholder="Select a chat session from the history sidebar to begin..." disabled>
+                            <button id="mic-record-btn" class="mic-btn" onclick="toggleVoiceInput()" title="Record Question" disabled>🎤</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- History sidebar inside chat workspace -->
+                <div class="visuals-panel" style="padding: 20px;">
+                    <button class="btn btn-primary btn-block" style="margin-bottom: 20px;" onclick="promptNewSession()">
+                        ➕ New Chat Session
+                    </button>
+                    
+                    <h3 style="font-size: 0.95rem; margin-bottom: 10px;">Tutoring Sessions</h3>
+                    <div class="scroll-list" id="sessions-list-container" style="max-height: 70vh; overflow-y: auto;">
+                        <!-- Sessions populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Practice Quiz Execution Overlay Modal -->
+    <div id="quiz-modal-overlay" class="quiz-overlay hidden">
+        <div class="quiz-panel glass-card">
+            <div class="card-header-bar" style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <div>
+                    <h3 id="modal-quiz-title">Practice Self-Quiz</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">Read carefully and choose the correct options</p>
+                </div>
+                <button class="btn btn-secondary" onclick="closeQuizModal()">Exit Practice</button>
+            </div>
+            
+            <!-- Quiz questions list -->
+            <div id="quiz-questions-container" style="padding: 20px 0;">
+                <!-- Populated by JS -->
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button class="btn btn-primary" id="submit-quiz-btn" onclick="submitQuizAnswers()">Submit Answers</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts mapping -->
+    <script src="graph.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

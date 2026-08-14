@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tutor - Teacher Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.2">
+</head>
+<body>
+    <!-- Floating background decorative shapes -->
+    <div class="glowing-orb orb-1"></div>
+    <div class="glowing-orb orb-2"></div>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🎓</span>
+                    <h2>EduVerse <span class="accent-text">AI</span></h2>
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="sidebar-nav">
+                    <div id="nav-dashboard" class="nav-item active" onclick="switchPanel('dashboard')">
+                        <span>📊</span> Overview Dashboard
+                    </div>
+                    <div id="nav-materials" class="nav-item" onclick="switchPanel('materials')">
+                        <span>📚</span> Course Materials
+                    </div>
+                    <div id="nav-students" class="nav-item" onclick="switchPanel('students')">
+                        <span>🧑‍🎓</span> Student Tracker
+                    </div>
+                    <div id="nav-system" class="nav-item" onclick="switchPanel('system')">
+                        <span>💻</span> System Status
+                    </div>
+                </div>
+                
+                <div class="sidebar-section-title">Actions</div>
+                <div class="sidebar-nav">
+                    <div class="nav-item" onclick="window.location.href='index.html'">
+                        <span>🔄</span> Switch to Student View
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <span>👩‍🏫</span>
+                    <span id="teacher-name-label">Teacher</span>
+                </div>
+                <div class="logout-btn" onclick="handleLogout()" title="Sign Out">🚪</div>
+            </div>
+        </aside>
+        
+        <!-- Main Workspace -->
+        <main class="main-workspace">
+            <header class="workspace-header">
+                <h1 id="workspace-title">Overview Dashboard</h1>
+                <div class="toggles-group" style="align-items: center; display: flex; gap: 15px;">
+                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">🌗</button>
+                    <span class="status-pill online">Teacher Portal</span>
+                </div>
+            </header>
+            
+            <!-- Dashboard Grid Container -->
+            <div id="panel-dashboard" class="teacher-grid">
+                <!-- Summary Metrics Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">📚</div>
+                        <div class="stat-info">
+                            <h3 id="stat-materials-count">0</h3>
+                            <p>Uploaded Materials</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">🧑‍🎓</div>
+                        <div class="stat-info">
+                            <h3 id="stat-students-count">0</h3>
+                            <p>Tracked Students</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-info">
+                            <h3 id="stat-quizzes-count">0</h3>
+                            <p>Quizzes Generated</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-info">
+                            <h3 id="stat-cpu-load">0%</h3>
+                            <p>Local CPU Load</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick File Upload -->
+                <div class="upload-card glass-card">
+                    <h3>Quick Document Ingest</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.82rem; margin-bottom: 15px;">
+                        Upload textbooks, notes or study guides. They will be chunked and indexed automatically.
+                    </p>
+                    <div class="drop-zone" id="quick-drop-zone">
+                        <div class="drop-zone-icon">📤</div>
+                        <p>Drag & Drop file here</p>
+                        <p style="font-size: 0.75rem; opacity: 0.7;">Supports PDF, DOCX, TXT, MD</p>
+                        <input type="file" id="quick-file-input" style="display: none;" accept=".pdf,.docx,.txt,.md">
+                    </div>
+                    <div id="upload-status" class="auth-message success hidden" style="margin-top: 15px; margin-bottom: 0;"></div>
+                </div>
+                
+                <!-- System Resource Monitor -->
+                <div class="sys-monitor-card glass-card">
+                    <div class="card-header-bar">
+                        <h3>Host Server Status</h3>
+                        <span id="ollama-status-badge" class="status-pill offline">Ollama Checking...</span>
+                    </div>
+                    
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>CPU Resource Utilization</span>
+                            <span id="metric-cpu-text">0%</span>
+                        </div>
+                        <div class="meter-bar-bg">
+                            <div id="metric-cpu-fill" class="meter-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>Memory Footprint (RAM)</span>
+                            <span id="metric-ram-text">0%</span>
+                        </div>
+                        <div class="meter-bar-bg">
+                            <div id="metric-ram-fill" class="meter-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+                        <div class="glass-card" style="padding: 12px; background: rgba(0,0,0,0.15); font-size: 0.85rem;">
+                            <div style="color: var(--text-secondary); margin-bottom: 4px;">Ollama API Latency</div>
+                            <strong id="metric-latency-text">- ms</strong>
+                        </div>
+                        <div class="glass-card" style="padding: 12px; background: rgba(0,0,0,0.15); font-size: 0.85rem;">
+                            <div style="color: var(--text-secondary); margin-bottom: 4px;">Loaded LLM Model</div>
+                            <strong id="metric-model-text">None Active</strong>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Student Attempts Summary -->
+                <div class="teacher-table-card glass-card">
+                    <div class="card-header-bar">
+                        <h3>Recent Quiz Attempts</h3>
+                    </div>
+                    <div class="data-table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Quiz Title</th>
+                                    <th>Source File</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Completed At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attempts-summary-tbody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: var(--text-secondary);">No attempts logged yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Materials Panel -->
+            <div id="panel-materials" class="teacher-grid hidden">
+                <div class="teacher-table-card glass-card">
+                    <div class="card-header-bar">
+                        <h3>Uploaded Syllabus Documents</h3>
+                    </div>
+                    <div class="materials-list-details" id="materials-grid-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Student Tracker Panel -->
+            <div id="panel-students" class="teacher-grid hidden">
+                <div class="teacher-table-card glass-card">
+                    <div class="card-header-bar">
+                        <h3>Student Roster & Activity Log</h3>
+                    </div>
+                    <div class="data-table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Enrolled Date</th>
+                                    <th>Chat Sessions</th>
+                                    <th>Quizzes Answered</th>
+                                    <th>Avg Score</th>
+                                    <th>Latest Action</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-table-tbody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- System Monitor Panel -->
+            <div id="panel-system" class="teacher-grid hidden">
+                <div class="sys-monitor-card glass-card" style="grid-column: span 6;">
+                    <h3>System Infrastructure Metrics</h3>
+                    <br>
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>Host CPU Core Load</span>
+                            <span id="sys-cpu-text">0%</span>
+                        </div>
+                        <div class="meter-bar-bg">
+                            <div id="sys-cpu-fill" class="meter-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="meter-row">
+                        <div class="meter-header">
+                            <span>Host RAM Load</span>
+                            <span id="sys-ram-text">0%</span>
+                        </div>
+                        <div class="meter-bar-bg">
+                            <div id="sys-ram-fill" class="meter-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sys-monitor-card glass-card" style="grid-column: span 6;">
+                    <h3>SQLite Database Telemetry</h3>
+                    <br>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="glass-card" style="padding: 15px; text-align: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Indexed Text Chunks</div>
+                            <h2 style="margin-top: 5px;" id="db-chunk-count">0</h2>
+                        </div>
+                        <div class="glass-card" style="padding: 15px; text-align: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Users Registered</div>
+                            <h2 style="margin-top: 5px;" id="db-user-count">0</h2>
+                        </div>
+                        <div class="glass-card" style="padding: 15px; text-align: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Tutoring Messages</div>
+                            <h2 style="margin-top: 5px;" id="db-message-count">0</h2>
+                        </div>
+                        <div class="glass-card" style="padding: 15px; text-align: center;">
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Materials Uploaded</div>
+                            <h2 style="margin-top: 5px;" id="db-material-count">0</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Session Chat Review Overlay Modal -->
+    <div id="chat-review-overlay" class="review-overlay hidden">
+        <div class="review-panel glass-card">
+            <div class="card-header-bar" style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <div>
+                    <h3 id="review-chat-title">Tutoring Chat Log Review</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;" id="review-chat-subtitle">Session Details</p>
+                </div>
+                <button class="btn btn-secondary" onclick="closeChatReview()">Close Review</button>
+            </div>
+            
+            <div class="chat-messages" id="review-chat-messages-container" style="padding: 20px 0; max-height: 60vh;">
+                <!-- Chat history bubbles -->
+            </div>
+        </div>
+    </div>
+
+    <script src="teacher.js"></script>
+</body>
+</html>

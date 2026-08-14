@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tutor Platform - Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.2">
+</head>
+<body class="auth-body">
+    <button class="theme-toggle-btn" onclick="toggleTheme()" style="position: absolute; top: 20px; right: 20px;" title="Toggle Light/Dark Theme">🌗</button>
+    <!-- Floating decorative background shapes -->
+    <div class="glowing-orb orb-1"></div>
+    <div class="glowing-orb orb-2"></div>
+    
+    <div class="auth-container glass-card">
+        <div class="auth-header">
+            <div class="logo">
+                <span class="logo-icon">🎓</span>
+                <h2>EduVerse <span class="accent-text">AI</span></h2>
+            </div>
+            <p>Advanced Local AI Tutoring Environment</p>
+        </div>
+        
+        <!-- Toggle login / signup -->
+        <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+            <button id="tab-signup" class="auth-tab" onclick="switchTab('signup')">Register</button>
+        </div>
+        
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form active" onsubmit="handleAuth(event, 'login')">
+            <div class="form-group">
+                <label for="login-username">Username</label>
+                <input type="text" id="login-username" placeholder="Enter your username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" placeholder="Enter your password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">
+                Sign In
+            </button>
+        </form>
+        
+        <!-- Signup Form -->
+        <form id="signup-form" class="auth-form" onsubmit="handleAuth(event, 'signup')">
+            <div class="form-group">
+                <label for="signup-username">Username</label>
+                <input type="text" id="signup-username" placeholder="Choose a username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" placeholder="Create a strong password" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Select Role</label>
+                <div class="role-selector">
+                    <label class="role-option">
+                        <input type="radio" name="signup-role" value="student" checked>
+                        <span class="role-box">
+                            <span class="role-icon">🧑‍🎓</span>
+                            Student
+                        </span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="signup-role" value="teacher">
+                        <span class="role-box">
+                            <span class="role-icon">👩‍🏫</span>
+                            Teacher
+                        </span>
+                    </label>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-accent btn-block">
+                Create Account
+            </button>
+        </form>
+        
+        <div id="auth-message" class="auth-message error hidden"></div>
+        
+        <div class="auth-footer">
+            <p>Runs fully locally on your device for absolute privacy.</p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin.startsWith("file://") ? "http://127.0.0.1:8000/api" : `${window.location.origin}/api`;
+
+        // Redirect if already logged in
+        window.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem("tutor_token");
+            const role = localStorage.getItem("tutor_role");
+            if (token && role) {
+                redirectDashboard(role);
+            }
+        });
+
+        function switchTab(type) {
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            document.getElementById('auth-message').classList.add('hidden');
+            
+            if (type === 'login') {
+                document.getElementById('tab-login').classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else {
+                document.getElementById('tab-signup').classList.add('active');
+                document.getElementById('signup-form').classList.add('active');
+            }
+        }
+
+        async function handleAuth(event, type) {
+            event.preventDefault();
+            const messageEl = document.getElementById('auth-message');
+            messageEl.classList.add('hidden');
+            messageEl.className = "auth-message"; // Reset to default error class
+            
+            let payload = {};
+            let endpoint = "";
+            
+            if (type === 'login') {
+                payload = {
+                    username: document.getElementById('login-username').value,
+                    password: document.getElementById('login-password').value
+                };
+                endpoint = `${API_URL}/login`;
+            } else {
+                const roleRadio = document.querySelector('input[name="signup-role"]:checked');
+                payload = {
+                    username: document.getElementById('signup-username').value,
+                    password: document.getElementById('signup-password').value,
+                    role: roleRadio ? roleRadio.value : 'student'
+                };
+                endpoint = `${API_URL}/signup`;
+            }
+            
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.detail || "Authentication request failed");
+                }
+                
+                if (type === 'login') {
+                    // Success login
+                    localStorage.setItem("tutor_token", data.token);
+                    localStorage.setItem("tutor_role", data.user.role);
+                    localStorage.setItem("tutor_username", data.user.username);
+                    localStorage.setItem("tutor_user_id", data.user.id);
+                    
+                    messageEl.textContent = "Access Granted! Redirecting...";
+                    messageEl.classList.add('success');
+                    messageEl.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        redirectDashboard(data.user.role);
+                    }, 1200);
+                } else {
+                    // Success signup
+                    messageEl.textContent = "Registration complete! You can now log in.";
+                    messageEl.classList.add('success');
+                    messageEl.classList.remove('hidden');
+                    
+                    // Reset inputs
+                    document.getElementById('signup-username').value = "";
+                    document.getElementById('signup-password').value = "";
+                    
+                    setTimeout(() => {
+                        switchTab('login');
+                    }, 1500);
+                }
+            } catch (err) {
+                messageEl.textContent = err.message;
+                messageEl.classList.add('error');
+                messageEl.classList.remove('hidden');
+            }
+        }
+
+        function redirectDashboard(role) {
+            if (role === 'teacher') {
+                window.location.href = "teacher.html";
+            } else {
+                window.location.href = "index.html";
+            }
+        }
+
+        // Theme Management
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle("light-theme");
+            const theme = body.classList.contains("light-theme") ? "light" : "dark";
+            localStorage.setItem("tutor_theme", theme);
+        }
+
+        // Initialize Theme on load
+        const storedTheme = localStorage.getItem("tutor_theme");
+        if (storedTheme === "light") {
+            document.body.classList.add("light-theme");
+        }
+    </script>
+</body>
+</html>
